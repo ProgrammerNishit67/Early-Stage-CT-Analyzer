@@ -1,0 +1,838 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PULMONA-AI // Early-Stage Nodule Detection Dashboard</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #0b0d13;
+            --card-bg: rgba(18, 22, 33, 0.65);
+            --border-color: rgba(255, 255, 255, 0.08);
+            --accent-primary: #3b82f6;
+            --accent-primary-glow: rgba(59, 130, 246, 0.35);
+            --accent-success: #10b981;
+            --accent-success-glow: rgba(16, 185, 129, 0.25);
+            --accent-danger: #ef4444;
+            --accent-danger-glow: rgba(239, 68, 68, 0.3);
+            --text-main: #f3f4f6;
+            --text-muted: #9ca3af;
+            --font-outfit: 'Outfit', sans-serif;
+            --font-mono: 'JetBrains Mono', monospace;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: var(--font-outfit);
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden;
+            background-image: 
+                radial-gradient(circle at 10% 20%, rgba(59, 130, 246, 0.05) 0%, transparent 40%),
+                radial-gradient(circle at 90% 80%, rgba(239, 68, 68, 0.03) 0%, transparent 40%);
+        }
+
+        header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 1.5rem 2.5rem;
+            border-bottom: 1px solid var(--border-color);
+            background: rgba(11, 13, 19, 0.8);
+            backdrop-filter: blur(12px);
+            z-index: 10;
+        }
+
+        .logo-section {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .pulse-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background-color: var(--accent-success);
+            box-shadow: 0 0 10px var(--accent-success);
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(0.9); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); }
+            70% { transform: scale(1); box-shadow: 0 0 0 8px rgba(16, 185, 129, 0); }
+            100% { transform: scale(0.9); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+        }
+
+        h1 {
+            font-size: 1.5rem;
+            font-weight: 700;
+            letter-spacing: 1.5px;
+            background: linear-gradient(to right, #ffffff, #9ca3af);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .system-status {
+            font-family: var(--font-mono);
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            background: rgba(255, 255, 255, 0.04);
+            padding: 0.4rem 0.8rem;
+            border-radius: 20px;
+            border: 1px solid var(--border-color);
+        }
+
+        main {
+            flex: 1;
+            padding: 2.5rem;
+            display: grid;
+            grid-template-columns: 280px 1fr;
+            gap: 2.5rem;
+            max-width: 1600px;
+            margin: 0 auto;
+            width: 100%;
+        }
+
+        /* Sidebar Control Panel */
+        .sidebar {
+            display: flex;
+            flex-direction: column;
+            gap: 1.75rem;
+        }
+
+        .glass-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 1.5rem;
+            backdrop-filter: blur(16px);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.25);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .glass-card:hover {
+            border-color: rgba(255, 255, 255, 0.12);
+        }
+
+        .panel-title {
+            font-size: 0.875rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--text-muted);
+            margin-bottom: 1.25rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .panel-title::before {
+            content: '';
+            display: inline-block;
+            width: 4px;
+            height: 12px;
+            background-color: var(--accent-primary);
+            border-radius: 2px;
+        }
+
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+            margin-bottom: 1.25rem;
+        }
+
+        .control-label {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+
+        /* Custom Radio Buttons styling */
+        .radio-options {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .radio-btn {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            padding: 0.75rem 1rem;
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid var(--border-color);
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .radio-btn:hover {
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .radio-btn.active {
+            background: rgba(59, 130, 246, 0.08);
+            border-color: var(--accent-primary);
+            box-shadow: 0 0 12px var(--accent-primary-glow);
+        }
+
+        .radio-btn input {
+            display: none;
+        }
+
+        .radio-dot {
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            border: 2px solid var(--text-muted);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s ease;
+        }
+
+        .radio-btn.active .radio-dot {
+            border-color: var(--accent-primary);
+        }
+
+        .radio-btn.active .radio-dot::after {
+            content: '';
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background-color: var(--accent-primary);
+        }
+
+        .radio-label {
+            font-size: 0.875rem;
+            font-weight: 500;
+        }
+
+        /* Threshold Slider */
+        .slider-container {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .slider-header {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+        }
+
+        .slider {
+            -webkit-appearance: none;
+            width: 100%;
+            height: 6px;
+            border-radius: 3px;
+            background: rgba(255, 255, 255, 0.1);
+            outline: none;
+            cursor: pointer;
+            margin: 0.5rem 0;
+        }
+
+        .slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: var(--accent-primary);
+            box-shadow: 0 0 8px var(--accent-primary);
+            transition: transform 0.1s ease;
+        }
+
+        .slider::-webkit-slider-thumb:hover {
+            transform: scale(1.2);
+        }
+
+        .btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            padding: 0.875rem;
+            border-radius: 12px;
+            border: none;
+            font-family: var(--font-outfit);
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn-primary {
+            background: var(--accent-primary);
+            color: #ffffff;
+            box-shadow: 0 4px 20px var(--accent-primary-glow);
+        }
+
+        .btn-primary:hover {
+            background: #2563eb;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 24px rgba(59, 130, 246, 0.55);
+        }
+
+        .btn-primary:active {
+            transform: translateY(0);
+        }
+
+        /* Spinner */
+        .spinner {
+            display: none;
+            width: 16px;
+            height: 16px;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            border-top-color: #fff;
+            animation: spin 0.8s linear infinite;
+            margin-right: 0.5rem;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Workspace Grid */
+        .workspace {
+            display: flex;
+            flex-direction: column;
+            gap: 2rem;
+        }
+
+        .visualization-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1.5rem;
+        }
+
+        .view-card {
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            box-shadow: 0 4px 24px rgba(0, 0, 0, 0.15);
+            transition: border-color 0.3s ease;
+        }
+
+        .view-card:hover {
+            border-color: rgba(255, 255, 255, 0.15);
+        }
+
+        .view-header {
+            padding: 1rem 1.25rem;
+            border-bottom: 1px solid var(--border-color);
+            font-size: 0.825rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            color: var(--text-muted);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .view-badge {
+            font-family: var(--font-mono);
+            font-size: 0.7rem;
+            padding: 0.2rem 0.5rem;
+            border-radius: 4px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border-color);
+        }
+
+        .img-viewport {
+            aspect-ratio: 1;
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background-color: #050608;
+            position: relative;
+        }
+
+        .viewport-image {
+            width: 85%;
+            height: 85%;
+            object-fit: contain;
+            image-rendering: pixelated;
+            transition: opacity 0.3s ease;
+        }
+
+        /* Diagnostic Report Area */
+        .diagnostic-card {
+            display: grid;
+            grid-template-columns: 1fr 320px;
+            gap: 2rem;
+            align-items: center;
+        }
+
+        .status-banner {
+            padding: 1.5rem;
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .banner-label {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--text-muted);
+        }
+
+        .banner-status {
+            font-size: 1.6rem;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+        }
+
+        .banner-desc {
+            font-size: 0.875rem;
+            color: var(--text-muted);
+        }
+
+        .status-danger {
+            border-color: rgba(239, 68, 68, 0.2);
+            background: rgba(239, 68, 68, 0.03);
+        }
+        .status-danger .banner-status {
+            color: var(--accent-danger);
+            text-shadow: 0 0 10px var(--accent-danger-glow);
+        }
+
+        .status-success {
+            border-color: rgba(16, 185, 129, 0.2);
+            background: rgba(16, 185, 129, 0.02);
+        }
+        .status-success .banner-status {
+            color: var(--accent-success);
+            text-shadow: 0 0 10px var(--accent-success-glow);
+        }
+
+        /* Stats column */
+        .stats-col {
+            display: flex;
+            flex-direction: column;
+            gap: 1.25rem;
+        }
+
+        .stat-item {
+            display: flex;
+            flex-direction: column;
+            gap: 0.35rem;
+        }
+
+        .stat-row {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.85rem;
+        }
+
+        .stat-name {
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+
+        .stat-val {
+            font-weight: 600;
+            font-family: var(--font-mono);
+        }
+
+        .meter-bar {
+            height: 6px;
+            width: 100%;
+            background: rgba(255, 255, 255, 0.08);
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .meter-fill {
+            height: 100%;
+            width: 0%;
+            background: var(--accent-primary);
+            box-shadow: 0 0 8px var(--accent-primary);
+            transition: width 0.6s cubic-bezier(0.1, 0.8, 0.2, 1);
+        }
+
+        /* Skeleton loader overlay */
+        .loader-overlay {
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(11, 13, 19, 0.85);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 1rem;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s ease;
+            z-index: 5;
+        }
+
+        .loading .loader-overlay {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .pulse-loader {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: var(--accent-primary-glow);
+            border: 2px solid var(--accent-primary);
+            animation: pulse-ring 1.2s cubic-bezier(0.215, 0.610, 0.355, 1) infinite;
+        }
+
+        @keyframes pulse-ring {
+            0% { transform: scale(0.6); opacity: 0.8; }
+            100% { transform: scale(1.3); opacity: 0; }
+        }
+
+        footer {
+            padding: 2rem;
+            text-align: center;
+            border-top: 1px solid var(--border-color);
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            font-family: var(--font-mono);
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="logo-section">
+            <div class="pulse-dot"></div>
+            <h1>PULMONA-AI</h1>
+            <span style="color: var(--border-color)">|</span>
+            <span style="font-size: 0.825rem; font-weight: 500; color: var(--text-muted); letter-spacing: 0.5px">Early-Stage CT Analyzer</span>
+        </div>
+        <div class="system-status">
+            MODEL: RESNET-CNN v1.0.0 (62.5KB) // ACTIVE
+        </div>
+    </header>
+
+    <main>
+        <!-- Sidebar Controls -->
+        <div class="sidebar">
+            <div class="glass-card">
+                <div class="panel-title">Inference Settings</div>
+                
+                <div class="control-group">
+                    <span class="control-label">Target Cohort Case</span>
+                    <div class="radio-options">
+                        <label class="radio-btn active" id="btn-random">
+                            <input type="radio" name="mode" value="random" checked>
+                            <span class="radio-dot"></span>
+                            <span class="radio-label">Random Sampling</span>
+                        </label>
+                        <label class="radio-btn" id="btn-nodule">
+                            <input type="radio" name="mode" value="force_nodule">
+                            <span class="radio-dot"></span>
+                            <span class="radio-label">Force Solid Nodule</span>
+                        </label>
+                        <label class="radio-btn" id="btn-normal">
+                            <input type="radio" name="mode" value="force_normal">
+                            <span class="radio-dot"></span>
+                            <span class="radio-label">Force Healthy Lung</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="control-group" style="margin-top: 1.5rem;">
+                    <div class="slider-container">
+                        <div class="slider-header">
+                            <span class="control-label">Detection Threshold</span>
+                            <span id="threshold-val" style="font-family: var(--font-mono); font-weight: bold; color: var(--accent-primary)">50%</span>
+                        </div>
+                        <input type="range" class="slider" id="threshold-slider" min="10" max="90" value="50">
+                    </div>
+                </div>
+
+                <button class="btn btn-primary" id="analyze-btn" style="margin-top: 1rem;">
+                    <span class="spinner" id="analyze-spinner"></span>
+                    <span>Analyze Next Slice</span>
+                </button>
+            </div>
+            
+            <div class="glass-card" style="padding: 1.25rem;">
+                <div class="panel-title" style="margin-bottom: 0.75rem;">Pipeline Specifications</div>
+                <div style="font-size: 0.75rem; color: var(--text-muted); display: flex; flex-direction: column; gap: 0.5rem; font-family: var(--font-mono);">
+                    <div>IMAGING INPUT: 64x64x1</div>
+                    <div>CONV INIT: 16 Filters</div>
+                    <div>RESIDUAL STAGE: 32 Filters</div>
+                    <div>EXPLAINABILITY: Grad-CAM</div>
+                    <div>OPT WEIGHTS: Class Weighted</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Workspace -->
+        <div class="workspace">
+            <!-- Comparative Viewport Grid -->
+            <div class="visualization-grid">
+                <!-- 1. Original CT Scan -->
+                <div class="view-card" id="card-original">
+                    <div class="view-header">
+                        <span>Original Chest CT Scan</span>
+                        <span class="view-badge">RAW INPUT</span>
+                    </div>
+                    <div class="img-viewport">
+                        <div class="loader-overlay"><div class="pulse-loader"></div></div>
+                        <img id="img-original" class="viewport-image" src="" alt="Raw CT Image" style="opacity: 0;">
+                    </div>
+                </div>
+
+                <!-- 2. Ground Truth Nodule location -->
+                <div class="view-card" id="card-mask">
+                    <div class="view-header">
+                        <span>Nodule Ground Truth Mask</span>
+                        <span class="view-badge" style="color: var(--accent-primary)">CLINICAL ANNOTATION</span>
+                    </div>
+                    <div class="img-viewport">
+                        <div class="loader-overlay"><div class="pulse-loader"></div></div>
+                        <img id="img-mask" class="viewport-image" src="" alt="Nodule Mask" style="opacity: 0;">
+                    </div>
+                </div>
+
+                <!-- 3. Grad-CAM Raw Heatmap -->
+                <div class="view-card" id="card-heatmap">
+                    <div class="view-header">
+                        <span>Grad-CAM Activation Map</span>
+                        <span class="view-badge" style="color: var(--accent-danger)">AI ATTENTION</span>
+                    </div>
+                    <div class="img-viewport">
+                        <div class="loader-overlay"><div class="pulse-loader"></div></div>
+                        <img id="img-heatmap" class="viewport-image" src="" alt="Grad-CAM Activation Heatmap" style="opacity: 0;">
+                    </div>
+                </div>
+
+                <!-- 4. Overlay Blended image -->
+                <div class="view-card" id="card-overlay">
+                    <div class="view-header">
+                        <span>Diagnostic Explainability Overlay</span>
+                        <span class="view-badge" style="color: var(--accent-success)">BLENDED OUTPUT</span>
+                    </div>
+                    <div class="img-viewport">
+                        <div class="loader-overlay"><div class="pulse-loader"></div></div>
+                        <img id="img-overlay" class="viewport-image" src="" alt="Grad-CAM Overlay" style="opacity: 0;">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Diagnostic Report Card -->
+            <div class="glass-card">
+                <div class="panel-title">Diagnostic Pathology Report</div>
+                <div class="diagnostic-card">
+                    <!-- Banner -->
+                    <div class="status-banner" id="diag-banner">
+                        <span class="banner-label">Diagnostic Category</span>
+                        <span class="banner-status" id="diag-status">Awaiting Analysis</span>
+                        <span class="banner-desc" id="diag-desc">Select case mode and click "Analyze Next Slice" to run the CNN classifier.</span>
+                    </div>
+
+                    <!-- Statistics column -->
+                    <div class="stats-col">
+                        <!-- Probability -->
+                        <div class="stat-item">
+                            <div class="stat-row">
+                                <span class="stat-name">Malignancy Probability</span>
+                                <span class="stat-val" id="val-prob" style="color: var(--accent-primary)">--</span>
+                            </div>
+                            <div class="meter-bar">
+                                <div class="meter-fill" id="fill-prob"></div>
+                            </div>
+                        </div>
+
+                        <!-- Ground Truth Nodule state -->
+                        <div class="stat-item" style="margin-top: 0.5rem;">
+                            <div class="stat-row">
+                                <span class="stat-name">True Nodule Presence</span>
+                                <span class="stat-val" id="val-truth">--</span>
+                            </div>
+                        </div>
+
+                        <!-- Decision Result -->
+                        <div class="stat-item">
+                            <div class="stat-row">
+                                <span class="stat-name">Threshold Decision</span>
+                                <span class="stat-val" id="val-decision">--</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <footer>
+        PULMONA-AI SYSTEM INTERFACE // DEEP LEARNING MODEL EXTRASENSORY OVERLAY ON LOCALHOST
+    </footer>
+
+    <script>
+        // DOM Elements
+        const analyzeBtn = document.getElementById('analyze-btn');
+        const spinner = document.getElementById('analyze-spinner');
+        const thresholdSlider = document.getElementById('threshold-slider');
+        const thresholdVal = document.getElementById('threshold-val');
+        
+        // Mode selector clicks
+        const radioBtns = document.querySelectorAll('.radio-btn');
+        let selectedMode = 'random';
+
+        radioBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                radioBtns.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                selectedMode = btn.querySelector('input').value;
+            });
+        });
+
+        // Threshold slider handling
+        thresholdSlider.addEventListener('input', () => {
+            const val = thresholdSlider.value;
+            thresholdVal.innerText = val + '%';
+            if (lastPredictionData) {
+                updateUIElements(lastPredictionData);
+            }
+        });
+
+        let lastPredictionData = null;
+
+        // Viewports loader management
+        function setViewportsLoading(isLoading) {
+            const viewCards = document.querySelectorAll('.view-card');
+            viewCards.forEach(card => {
+                if (isLoading) {
+                    card.classList.add('loading');
+                } else {
+                    card.classList.remove('loading');
+                }
+            });
+        }
+
+        // Call the API endpoint
+        async function fetchAnalysis() {
+            setViewportsLoading(true);
+            analyzeBtn.disabled = true;
+            spinner.style.display = 'inline-block';
+
+            try {
+                const response = await fetch(`/api/predict?mode=${selectedMode}`);
+                const data = await response.json();
+                
+                if (data.status === 'success') {
+                    lastPredictionData = data;
+                    
+                    // Update Images
+                    const imgOrig = document.getElementById('img-original');
+                    const imgMask = document.getElementById('img-mask');
+                    const imgHeat = document.getElementById('img-heatmap');
+                    const imgOver = document.getElementById('img-overlay');
+
+                    imgOrig.src = `data:image/png;base64,${data.original}`;
+                    imgMask.src = `data:image/png;base64,${data.mask}`;
+                    imgHeat.src = `data:image/png;base64,${data.heatmap}`;
+                    imgOver.src = `data:image/png;base64,${data.overlay}`;
+
+                    // Set opacities to full
+                    [imgOrig, imgMask, imgHeat, imgOver].forEach(img => img.style.opacity = '1');
+
+                    // Update UI text and metrics
+                    updateUIElements(data);
+                } else {
+                    console.error("API response was unsuccessful", data);
+                }
+            } catch (err) {
+                console.error("Error making predictions request:", err);
+            } finally {
+                setViewportsLoading(false);
+                analyzeBtn.disabled = false;
+                spinner.style.display = 'none';
+            }
+        }
+
+        // Render UI metrics text
+        function updateUIElements(data) {
+            const probability = data.probability;
+            const threshold = parseFloat(thresholdSlider.value) / 100.0;
+            const hasNodule = data.has_nodule;
+
+            // Malignancy probability text & bar
+            const pct = (probability * 100).toFixed(1) + '%';
+            document.getElementById('val-prob').innerText = pct;
+            
+            const fillProb = document.getElementById('fill-prob');
+            fillProb.style.width = pct;
+            
+            if (probability >= threshold) {
+                fillProb.style.backgroundColor = 'var(--accent-danger)';
+                fillProb.style.boxShadow = '0 0 8px var(--accent-danger)';
+                document.getElementById('val-prob').style.color = 'var(--accent-danger)';
+            } else {
+                fillProb.style.backgroundColor = 'var(--accent-success)';
+                fillProb.style.boxShadow = '0 0 8px var(--accent-success)';
+                document.getElementById('val-prob').style.color = 'var(--accent-success)';
+            }
+
+            // True state
+            const valTruth = document.getElementById('val-truth');
+            valTruth.innerText = hasNodule ? 'NODULE PRESENT' : 'NORMAL / CLEAN';
+            valTruth.style.color = hasNodule ? 'var(--accent-danger)' : 'var(--accent-success)';
+
+            // Decision threshold state
+            const isSuspicious = probability >= threshold;
+            const valDecision = document.getElementById('val-decision');
+            valDecision.innerText = isSuspicious ? 'FLAGGED FOR REVIEW' : 'PASSED';
+            valDecision.style.color = isSuspicious ? 'var(--accent-danger)' : 'var(--accent-success)';
+
+            // Status Banner Styling
+            const diagBanner = document.getElementById('diag-banner');
+            const diagStatus = document.getElementById('diag-status');
+            const diagDesc = document.getElementById('diag-desc');
+
+            diagBanner.className = 'status-banner'; // reset classes
+
+            if (isSuspicious) {
+                diagBanner.classList.add('status-danger');
+                diagStatus.innerText = 'SUSPICIOUS MASS / NODULE DETECTED';
+                diagDesc.innerText = `The model detected a high-density clinical region of interest with a malignancy probability of ${pct} (Threshold: ${(threshold * 100).toFixed(0)}%). Review Grad-CAM activation alignment.`;
+            } else {
+                diagBanner.classList.add('status-success');
+                diagStatus.innerText = 'NO DETECTED ONCOLOGICAL MASS';
+                diagDesc.innerText = `The model processed the CT scan slice and returned a malignancy score of ${pct}, which is below the review threshold of ${(threshold * 100).toFixed(0)}%.`;
+            }
+        }
+
+        // Initialize click
+        analyzeBtn.addEventListener('click', fetchAnalysis);
+        
+        // Initial auto-run
+        fetchAnalysis();
+    </script>
+</body>
+</html>

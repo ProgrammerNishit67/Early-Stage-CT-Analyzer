@@ -1,0 +1,16 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.venv/
+venv/
+ENV/
+env/
+
+# Model and training artifacts (if huge, but ours is small, we can keep it or ignore. Let's not ignore ours since it is small and nice to have)
+# *.keras
+
+# OS
+.DS_Store
+Thumbs.db

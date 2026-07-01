@@ -873,6 +873,9 @@
         const patientIdInput = document.getElementById('patient-id');
         const diagnosticNotesInput = document.getElementById('diagnostic-notes');
 
+        // Setup API Base URL to allow running directly from a double-clicked file:// HTML page
+        const API_BASE = window.location.protocol === 'file:' ? 'http://127.0.0.1:5000' : '';
+
         let currentActiveTab = 'simulation';
         let lastPredictionData = null;
 
@@ -979,7 +982,7 @@
             spinner.style.display = 'inline-block';
 
             try {
-                const response = await fetch(`/api/predict?mode=${selectedMode}`);
+                const response = await fetch(`${API_BASE}/api/predict?mode=${selectedMode}`);
                 const data = await response.json();
                 
                 if (data.status === 'success') {
@@ -1023,7 +1026,7 @@
             formData.append('file', file);
 
             try {
-                const response = await fetch('/api/predict_upload', {
+                const response = await fetch(`${API_BASE}/api/predict_upload`, {
                     method: 'POST',
                     body: formData
                 });
@@ -1137,7 +1140,7 @@
             exportSpinner.style.display = 'inline-block';
 
             try {
-                const response = await fetch('/api/export_pdf', {
+                const response = await fetch(`${API_BASE}/api/export_pdf`, {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json'

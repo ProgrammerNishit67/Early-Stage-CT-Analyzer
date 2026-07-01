@@ -14,6 +14,14 @@ from reportlab.lib.units import inch
 
 app = Flask(__name__)
 
+# Enable Cross-Origin Resource Sharing (CORS) manually to support direct HTML loading via file:// protocol
+@app.after_request
+def add_cors_headers(response):
+    response.headers.add('Access-Control-Allow-Origin', '*')
+    response.headers.add('Access-Control-Allow-Headers', 'Content-Type,Authorization')
+    response.headers.add('Access-Control-Allow-Methods', 'GET,PUT,POST,DELETE,OPTIONS')
+    return response
+
 # Constants
 MODEL_PATH = "lung_cancer_resnet_model.keras"
 IMG_SIZE = (64, 64)

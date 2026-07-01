@@ -1,9 +1,16 @@
 import os
 import base64
+import io
+from datetime import datetime
 import numpy as np
 import cv2
 import tensorflow as tf
-from flask import Flask, jsonify, render_template, request
+from flask import Flask, jsonify, render_template, request, send_file
+from reportlab.lib.pagesizes import letter
+from reportlab.lib import colors
+from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Image, Table, TableStyle
+from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+from reportlab.lib.units import inch
 
 app = Flask(__name__)
 
@@ -241,6 +248,211 @@ def predict_upload():
             "overlay": overlay_b64,
             "is_upload": True
         })
+    except Exception as e:
+        return jsonify({"status": "error", "message": str(e)}), 500
+
+@app.route('/api/export_pdf', methods=['POST'])
+def export_pdf():
+    data = request.json
+    if not data:
+        return jsonify({"status": "error", "message": "No data provided"}), 400
+        
+    try:
+        patient_name = data.get('patient_name', 'N/A')
+        patient_id = data.get('patient_id', 'N/A')
+        notes = data.get('notes', 'N/A')
+        probability = float(data.get('probability', 0.0))
+        threshold = float(data.get('threshold', 0.50))
+        original_b64 = data.get('original', '')
+        overlay_b64 = data.get('overlay', '')
+        
+        # Decode base64 images
+        if original_b64.startswith("data:"): # strip data URI prefix if present
+            original_b64 = original_b64.split(",")[1]
+        if overlay_b64.startswith("data:"):
+            overlay_b64 = overlay_b64.split(",")[1]
+            
+        original_bytes = base64.b64decode(original_b64)
+        overlay_bytes = base64.b64decode(overlay_b64)
+        
+        # Build PDF in memory
+        pdf_buffer = io.BytesIO()
+        doc = SimpleDocTemplate(
+            pdf_buffer,
+            pagesize=letter,
+            rightMargin=40,
+            leftMargin=40,
+            topMargin=40,
+            bottomMargin=40
+        )
+        story = []
+        styles = getSampleStyleSheet()
+        
+        # Custom styles
+        title_style = ParagraphStyle(
+            'TitleStyle',
+            parent=styles['Heading1'],
+            fontName='Helvetica-Bold',
+            fontSize=22,
+            leading=26,
+            textColor=colors.HexColor('#0b0d13'),
+            spaceAfter=5
+        )
+        subtitle_style = ParagraphStyle(
+            'SubtitleStyle',
+            parent=styles['Normal'],
+            fontName='Helvetica-Bold',
+            fontSize=10,
+            leading=12,
+            textColor=colors.HexColor('#3b82f6'),
+            spaceAfter=20
+        )
+        h2_style = ParagraphStyle(
+            'H2Style',
+            parent=styles['Heading2'],
+            fontName='Helvetica-Bold',
+            fontSize=12,
+            leading=16,
+            textColor=colors.HexColor('#1e293b'),
+            spaceBefore=12,
+            spaceAfter=8,
+            keepWithNext=True
+        )
+        text_style = ParagraphStyle(
+            'TextStyle',
+            parent=styles['Normal'],
+            fontName='Helvetica',
+            fontSize=9.5,
+            leading=14,
+            textColor=colors.HexColor('#334155')
+        )
+        notes_style = ParagraphStyle(
+            'NotesStyle',
+            parent=styles['Normal'],
+            fontName='Helvetica-Oblique',
+            fontSize=9.5,
+            leading=14,
+            textColor=colors.HexColor('#475569')
+        )
+        
+        # Header block
+        story.append(Paragraph("PULMONA-AI // CLINICAL DIAGNOSTIC REPORT", title_style))
+        story.append(Paragraph("EARLY-STAGE CT PULMONARY NODULE DETECTION PIPELINE", subtitle_style))
+        story.append(Spacer(1, 10))
+        
+        # Patient Meta Table
+        date_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        meta_data = [
+            [Paragraph("<b>Patient Name:</b>", text_style), Paragraph(patient_name, text_style),
+             Paragraph("<b>Analysis Date:</b>", text_style), Paragraph(date_str, text_style)],
+            [Paragraph("<b>Patient ID (MRN):</b>", text_style), Paragraph(patient_id, text_style),
+             Paragraph("<b>Report ID:</b>", text_style), Paragraph(f"PUL-{patient_id}-{datetime.now().strftime('%Y%m%d')}", text_style)]
+        ]
+        
+        meta_table = Table(meta_data, colWidths=[110, 150, 100, 160])
+        meta_table.setStyle(TableStyle([
+            ('BACKGROUND', (0,0), (-1,-1), colors.HexColor('#f8fafc')),
+            ('ALIGN', (0,0), (-1,-1), 'LEFT'),
+            ('VALIGN', (0,0), (-1,-1), 'MIDDLE'),
+            ('GRID', (0,0), (-1,-1), 0.5, colors.HexColor('#e2e8f0')),
+            ('PADDING', (0,0), (-1,-1), 6),
+        ]))
+        story.append(meta_table)
+        story.append(Spacer(1, 15))
+        
+        # Diagnostics Table
+        prob_pct = f"{probability * 100:.1f}%"
+        thresh_pct = f"{threshold * 100:.0f}%"
+        is_suspicious = probability >= threshold
+        
+        decision_text = "<b>FLAGGED FOR CLINICAL REVIEW</b>" if is_suspicious else "<b>PASSED (NO ONCOLOGICAL MASS)</b>"
+        decision_color = colors.HexColor('#ef4444') if is_suspicious else colors.HexColor('#10b981')
+        
+        decision_style = ParagraphStyle(
+            'DecisionStyle',
+            parent=text_style,
+            textColor=decision_color,
+            fontName='Helvetica-Bold'
+        )
+        
+        metrics_data = [
+            [Paragraph("<b>Malignancy Score:</b>", text_style), Paragraph(prob_pct, text_style)],
+            [Paragraph("<b>Detection Threshold:</b>", text_style), Paragraph(thresh_pct, text_style)],
+            [Paragraph("<b>Pathology Classification:</b>", text_style), Paragraph(decision_text, decision_style)]
+        ]
+        
+        metrics_table = Table(metrics_data, colWidths=[150, 370])
+        metrics_table.setStyle(TableStyle([
+            ('BACKGROUND', (0,0), (0,-1), colors.HexColor('#f1f5f9')),
+            ('ALIGN', (0,0), (-1,-1), 'LEFT'),
+            ('VALIGN', (0,0), (-1,-1), 'MIDDLE'),
+            ('GRID', (0,0), (-1,-1), 0.5, colors.HexColor('#cbd5e1')),
+            ('PADDING', (0,0), (-1,-1), 6),
+        ]))
+        story.append(Paragraph("Diagnostic Summary", h2_style))
+        story.append(metrics_table)
+        story.append(Spacer(1, 15))
+        
+        # Side-by-side Images Table
+        img_size = 2.4 * inch
+        original_img = Image(io.BytesIO(original_bytes), width=img_size, height=img_size)
+        overlay_img = Image(io.BytesIO(overlay_bytes), width=img_size, height=img_size)
+        
+        img_data = [
+            [original_img, overlay_img],
+            [Paragraph("<font color='#64748b'><b>A: Original Chest CT Scan</b></font>", text_style),
+             Paragraph("<font color='#64748b'><b>B: Grad-CAM Explainability Overlay</b></font>", text_style)]
+        ]
+        img_table = Table(img_data, colWidths=[260, 260])
+        img_table.setStyle(TableStyle([
+            ('ALIGN', (0,0), (-1,-1), 'CENTER'),
+            ('VALIGN', (0,0), (-1,-1), 'TOP'),
+            ('PADDING', (0,0), (-1,-1), 4),
+        ]))
+        
+        story.append(Paragraph("Explainable AI (XAI) Visualizations", h2_style))
+        story.append(img_table)
+        story.append(Spacer(1, 15))
+        
+        # Radiologist Notes section
+        story.append(Paragraph("Radiologist & Clinician Notes", h2_style))
+        notes_data = [
+            [Paragraph(notes.replace('\n', '<br/>'), notes_style)]
+        ]
+        notes_table = Table(notes_data, colWidths=[520])
+        notes_table.setStyle(TableStyle([
+            ('BACKGROUND', (0,0), (-1,-1), colors.HexColor('#f8fafc')),
+            ('BOX', (0,0), (-1,-1), 1, colors.HexColor('#cbd5e1')),
+            ('PADDING', (0,0), (-1,-1), 10),
+            ('VALIGN', (0,0), (-1,-1), 'TOP'),
+        ]))
+        story.append(notes_table)
+        story.append(Spacer(1, 20))
+        
+        # Signature block
+        sig_data = [
+            [Paragraph("________________________________________", text_style),
+             Paragraph("___________________________", text_style)],
+            [Paragraph("<b>Reporting Radiologist Signature</b>", text_style),
+             Paragraph("<b>Date / Time</b>", text_style)]
+        ]
+        sig_table = Table(sig_data, colWidths=[300, 220])
+        sig_table.setStyle(TableStyle([
+            ('ALIGN', (0,0), (-1,-1), 'LEFT'),
+            ('PADDING', (0,0), (-1,-1), 2),
+        ]))
+        story.append(sig_table)
+        
+        # Build Document
+        doc.build(story)
+        pdf_buffer.seek(0)
+        
+        return send_file(
+            pdf_buffer,
+            download_name=f"pulmona_report_{patient_id}.pdf",
+            mimetype="application/pdf",
+            as_attachment=True
+        )
     except Exception as e:
         return jsonify({"status": "error", "message": str(e)}), 500
 

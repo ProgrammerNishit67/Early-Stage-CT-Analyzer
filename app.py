@@ -178,6 +178,72 @@ def predict():
         "overlay": overlay_b64
     })
 
+@app.route('/api/predict_upload', methods=['POST'])
+def predict_upload():
+    if 'file' not in request.files:
+        return jsonify({"status": "error", "message": "No file part in the request"}), 400
+    file = request.files['file']
+    if file.filename == '':
+        return jsonify({"status": "error", "message": "No file selected for uploading"}), 400
+    
+    try:
+        # Read file stream
+        file_bytes = file.read()
+        np_arr = np.frombuffer(file_bytes, np.uint8)
+        img_raw = cv2.imdecode(np_arr, cv2.IMREAD_GRAYSCALE)
+        
+        if img_raw is None:
+            return jsonify({"status": "error", "message": "Uploaded file is not a valid image"}), 400
+            
+        # Resize image to IMG_SIZE (64, 64)
+        img_resized = cv2.resize(img_raw, IMG_SIZE, interpolation=cv2.INTER_AREA)
+        
+        # Normalize image to [0.0, 1.0]
+        img_normalized = img_resized.astype(np.float32) / 255.0
+        
+        # Reshape and predict
+        input_tensor = tf.convert_to_tensor(np.expand_dims(np.expand_dims(img_normalized, axis=0), axis=-1), dtype=tf.float32)
+        pred_prob = float(model(input_tensor, training=False)[0][0])
+        
+        # Generate Grad-CAM Heatmap using the compiled static graph function
+        heatmap = get_gradcam_heatmap_static(input_tensor, grad_model).numpy()
+        
+        # Resize heatmap to match image size
+        heatmap_resized = cv2.resize(heatmap, (IMG_SIZE[1], IMG_SIZE[0]))
+        
+        # Apply JET Colormap
+        heatmap_color = cv2.applyColorMap(np.uint8(255 * heatmap_resized), cv2.COLORMAP_JET)
+        heatmap_color = cv2.cvtColor(heatmap_color, cv2.COLOR_BGR2RGB)
+        
+        # Convert original grayscale to RGB for overlay blending
+        orig_img_rgb = np.stack([img_normalized, img_normalized, img_normalized], axis=-1)
+        
+        # Blend overlay
+        overlay = cv2.addWeighted(np.uint8(255 * orig_img_rgb), 0.6, heatmap_color, 0.4, 0)
+        
+        # Encode images to base64
+        original_b64 = array_to_base64_png(img_normalized)
+        
+        # Generate an empty mask since we don't have a ground truth clinical annotation for uploaded files
+        mask_empty = np.zeros(IMG_SIZE, dtype=np.float32)
+        mask_b64 = array_to_base64_png(mask_empty)
+        
+        heatmap_b64 = array_to_base64_png(heatmap_resized)
+        overlay_b64 = array_to_base64_png(overlay, is_color=True)
+        
+        return jsonify({
+            "status": "success",
+            "has_nodule": None,
+            "probability": pred_prob,
+            "original": original_b64,
+            "mask": mask_b64,
+            "heatmap": heatmap_b64,
+            "overlay": overlay_b64,
+            "is_upload": True
+        })
+    except Exception as e:
+        return jsonify({"status": "error", "message": str(e)}), 500
+
 if __name__ == '__main__':
     # Start on localhost:5000
     app.run(host='127.0.0.1', port=5000, debug=False)

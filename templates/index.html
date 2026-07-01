@@ -294,6 +294,88 @@
             transform: translateY(0);
         }
 
+        /* Mode Segmented Tabs */
+        .mode-tabs {
+            display: flex;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            padding: 0.25rem;
+            margin-bottom: 1.25rem;
+        }
+
+        .tab-btn {
+            flex: 1;
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            font-family: var(--font-outfit);
+            font-size: 0.825rem;
+            font-weight: 600;
+            padding: 0.5rem;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            text-align: center;
+        }
+
+        .tab-btn:hover {
+            color: var(--text-main);
+            background: rgba(255, 255, 255, 0.02);
+        }
+
+        .tab-btn.active {
+            color: #ffffff;
+            background: var(--accent-primary);
+            box-shadow: 0 2px 8px var(--accent-primary-glow);
+        }
+
+        /* Upload Dropzone styling */
+        .upload-zone {
+            border: 2px dashed rgba(255, 255, 255, 0.15);
+            border-radius: 12px;
+            padding: 1.75rem 1rem;
+            text-align: center;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.5rem;
+            transition: all 0.3s ease;
+            background: rgba(255, 255, 255, 0.01);
+            margin-bottom: 1.25rem;
+        }
+
+        .upload-zone:hover, .upload-zone.dragover {
+            border-color: var(--accent-primary);
+            background: rgba(59, 130, 246, 0.06);
+            box-shadow: 0 0 15px var(--accent-primary-glow);
+        }
+
+        .upload-icon {
+            width: 32px;
+            height: 32px;
+            color: var(--accent-primary);
+            margin-bottom: 0.25rem;
+            transition: transform 0.3s ease;
+        }
+
+        .upload-zone:hover .upload-icon {
+            transform: translateY(-3px);
+        }
+
+        .upload-text {
+            font-size: 0.8rem;
+            font-weight: 500;
+            color: var(--text-main);
+            line-height: 1.35;
+        }
+
+        .upload-hint {
+            font-size: 0.7rem;
+            color: var(--text-muted);
+        }
+
         /* Spinner */
         .spinner {
             display: none;
@@ -542,28 +624,57 @@
             <div class="glass-card">
                 <div class="panel-title">Inference Settings</div>
                 
-                <div class="control-group">
-                    <span class="control-label">Target Cohort Case</span>
-                    <div class="radio-options">
-                        <label class="radio-btn active" id="btn-random">
-                            <input type="radio" name="mode" value="random" checked>
-                            <span class="radio-dot"></span>
-                            <span class="radio-label">Random Sampling</span>
-                        </label>
-                        <label class="radio-btn" id="btn-nodule">
-                            <input type="radio" name="mode" value="force_nodule">
-                            <span class="radio-dot"></span>
-                            <span class="radio-label">Force Solid Nodule</span>
-                        </label>
-                        <label class="radio-btn" id="btn-normal">
-                            <input type="radio" name="mode" value="force_normal">
-                            <span class="radio-dot"></span>
-                            <span class="radio-label">Force Healthy Lung</span>
-                        </label>
+                <!-- Segmented Tabs for Mode Selection -->
+                <div class="mode-tabs">
+                    <button class="tab-btn active" id="tab-simulation">Simulation</button>
+                    <button class="tab-btn" id="tab-upload">Upload Scan</button>
+                </div>
+                
+                <!-- Simulation Controls Container -->
+                <div id="simulation-controls">
+                    <div class="control-group">
+                        <span class="control-label">Target Cohort Case</span>
+                        <div class="radio-options">
+                            <label class="radio-btn active" id="btn-random">
+                                <input type="radio" name="mode" value="random" checked>
+                                <span class="radio-dot"></span>
+                                <span class="radio-label">Random Sampling</span>
+                            </label>
+                            <label class="radio-btn" id="btn-nodule">
+                                <input type="radio" name="mode" value="force_nodule">
+                                <span class="radio-dot"></span>
+                                <span class="radio-label">Force Solid Nodule</span>
+                            </label>
+                            <label class="radio-btn" id="btn-normal">
+                                <input type="radio" name="mode" value="force_normal">
+                                <span class="radio-dot"></span>
+                                <span class="radio-label">Force Healthy Lung</span>
+                            </label>
+                        </div>
+                    </div>
+                    
+                    <button class="btn btn-primary" id="analyze-btn" style="margin-top: 1rem; margin-bottom: 1.25rem;">
+                        <span class="spinner" id="analyze-spinner"></span>
+                        <span>Analyze Next Slice</span>
+                    </button>
+                </div>
+                
+                <!-- Upload Controls Container -->
+                <div id="upload-controls" style="display: none;">
+                    <div class="upload-zone" id="upload-dropzone">
+                        <svg class="upload-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                            <polyline points="17 8 12 3 7 8"/>
+                            <line x1="12" y1="3" x2="12" y2="15"/>
+                        </svg>
+                        <span class="upload-text">Drag & drop CT scan image here or click to browse</span>
+                        <span class="upload-hint">Supports PNG, JPG, JPEG</span>
+                        <input type="file" id="file-upload" accept="image/*" style="display: none;">
                     </div>
                 </div>
 
-                <div class="control-group" style="margin-top: 1.5rem;">
+                <!-- Shared Threshold Control -->
+                <div class="control-group" style="margin-top: 0.5rem;">
                     <div class="slider-container">
                         <div class="slider-header">
                             <span class="control-label">Detection Threshold</span>
@@ -572,11 +683,6 @@
                         <input type="range" class="slider" id="threshold-slider" min="10" max="90" value="50">
                     </div>
                 </div>
-
-                <button class="btn btn-primary" id="analyze-btn" style="margin-top: 1rem;">
-                    <span class="spinner" id="analyze-spinner"></span>
-                    <span>Analyze Next Slice</span>
-                </button>
             </div>
             
             <div class="glass-card" style="padding: 1.25rem;">
@@ -700,6 +806,82 @@
         const thresholdSlider = document.getElementById('threshold-slider');
         const thresholdVal = document.getElementById('threshold-val');
         
+        // Mode tabs
+        const tabSimulation = document.getElementById('tab-simulation');
+        const tabUpload = document.getElementById('tab-upload');
+        const simulationControls = document.getElementById('simulation-controls');
+        const uploadControls = document.getElementById('upload-controls');
+
+        // Drag & Drop
+        const uploadDropzone = document.getElementById('upload-dropzone');
+        const fileUpload = document.getElementById('file-upload');
+
+        let currentActiveTab = 'simulation';
+        let lastPredictionData = null;
+
+        // Tab Switching
+        tabSimulation.addEventListener('click', () => {
+            tabSimulation.classList.add('active');
+            tabUpload.classList.remove('active');
+            simulationControls.style.display = 'block';
+            uploadControls.style.display = 'none';
+            currentActiveTab = 'simulation';
+        });
+
+        tabUpload.addEventListener('click', () => {
+            tabUpload.classList.add('active');
+            tabSimulation.classList.remove('active');
+            simulationControls.style.display = 'none';
+            uploadControls.style.display = 'block';
+            currentActiveTab = 'upload';
+        });
+
+        // Trigger file dialog
+        uploadDropzone.addEventListener('click', () => {
+            fileUpload.click();
+        });
+
+        // Handle file select
+        fileUpload.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                handleUploadedFile(e.target.files[0]);
+            }
+        });
+
+        // Dragover and dragleave highlights
+        ['dragenter', 'dragover'].forEach(eventName => {
+            uploadDropzone.addEventListener(eventName, (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                uploadDropzone.classList.add('dragover');
+            }, false);
+        });
+
+        ['dragleave', 'drop'].forEach(eventName => {
+            uploadDropzone.addEventListener(eventName, (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                uploadDropzone.classList.remove('dragover');
+            }, false);
+        });
+
+        // Handle file drop
+        uploadDropzone.addEventListener('drop', (e) => {
+            const dt = e.dataTransfer;
+            const files = dt.files;
+            if (files.length > 0) {
+                handleUploadedFile(files[0]);
+            }
+        });
+
+        function handleUploadedFile(file) {
+            if (!file.type.startsWith('image/')) {
+                alert('Please upload a valid image file (PNG, JPG, or JPEG).');
+                return;
+            }
+            fetchAnalysisUpload(file);
+        }
+
         // Mode selector clicks
         const radioBtns = document.querySelectorAll('.radio-btn');
         let selectedMode = 'random';
@@ -721,8 +903,6 @@
             }
         });
 
-        let lastPredictionData = null;
-
         // Viewports loader management
         function setViewportsLoading(isLoading) {
             const viewCards = document.querySelectorAll('.view-card');
@@ -735,7 +915,7 @@
             });
         }
 
-        // Call the API endpoint
+        // Call the API endpoint for simulation
         async function fetchAnalysis() {
             setViewportsLoading(true);
             analyzeBtn.disabled = true;
@@ -776,6 +956,56 @@
             }
         }
 
+        // Post uploaded file to API for scoring
+        async function fetchAnalysisUpload(file) {
+            setViewportsLoading(true);
+            uploadDropzone.style.pointerEvents = 'none';
+            uploadDropzone.style.opacity = '0.7';
+
+            const formData = new FormData();
+            formData.append('file', file);
+
+            try {
+                const response = await fetch('/api/predict_upload', {
+                    method: 'POST',
+                    body: formData
+                });
+                const data = await response.json();
+                
+                if (data.status === 'success') {
+                    lastPredictionData = data;
+                    
+                    // Update Images
+                    const imgOrig = document.getElementById('img-original');
+                    const imgMask = document.getElementById('img-mask');
+                    const imgHeat = document.getElementById('img-heatmap');
+                    const imgOver = document.getElementById('img-overlay');
+
+                    imgOrig.src = `data:image/png;base64,${data.original}`;
+                    imgMask.src = `data:image/png;base64,${data.mask}`;
+                    imgHeat.src = `data:image/png;base64,${data.heatmap}`;
+                    imgOver.src = `data:image/png;base64,${data.overlay}`;
+
+                    // Set opacities to full
+                    [imgOrig, imgMask, imgHeat, imgOver].forEach(img => img.style.opacity = '1');
+
+                    // Update UI text and metrics
+                    updateUIElements(data);
+                } else {
+                    alert(`Error: ${data.message || 'Failed to process image'}`);
+                    console.error("API response was unsuccessful", data);
+                }
+            } catch (err) {
+                alert('An error occurred while uploading and analyzing the CT slice.');
+                console.error("Error making predictions request:", err);
+            } finally {
+                setViewportsLoading(false);
+                uploadDropzone.style.pointerEvents = 'auto';
+                uploadDropzone.style.opacity = '1';
+                fileUpload.value = ''; // reset choice
+            }
+        }
+
         // Render UI metrics text
         function updateUIElements(data) {
             const probability = data.probability;
@@ -801,8 +1031,13 @@
 
             // True state
             const valTruth = document.getElementById('val-truth');
-            valTruth.innerText = hasNodule ? 'NODULE PRESENT' : 'NORMAL / CLEAN';
-            valTruth.style.color = hasNodule ? 'var(--accent-danger)' : 'var(--accent-success)';
+            if (hasNodule === null || hasNodule === undefined) {
+                valTruth.innerText = 'UNKNOWN (UPLOADED)';
+                valTruth.style.color = 'var(--text-muted)';
+            } else {
+                valTruth.innerText = hasNodule ? 'NODULE PRESENT' : 'NORMAL / CLEAN';
+                valTruth.style.color = hasNodule ? 'var(--accent-danger)' : 'var(--accent-success)';
+            }
 
             // Decision threshold state
             const isSuspicious = probability >= threshold;
